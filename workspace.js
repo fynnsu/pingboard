@@ -117,6 +117,21 @@ const Work = {
   },
   scopedItems() { return [...this.items.values()].filter((item) => this.inScope(item)); },
   inboxItems() { return this.scopedItems().filter((item) => state.prefs.includeDrafts || !item.isDraft); },
+  matchesInboxFilters(item) {
+    const size = Workflow.size(item);
+    const sizeFilter = state.prefs.inboxSizeFilter;
+    const sizeMatches = sizeFilter === "any"
+      || (sizeFilter === "small" && size <= 50)
+      || (sizeFilter === "medium" && size >= 51 && size <= 200)
+      || (sizeFilter === "large" && size >= 201 && size <= 500)
+      || (sizeFilter === "huge" && size >= 501);
+    const followed = state.prefs.following.some((login) => Workflow.sameLogin(login, item.author));
+    const authorFilter = state.prefs.inboxAuthorFilter;
+    const authorMatches = authorFilter === "all" || (authorFilter === "followed" ? followed : !followed);
+    const reviewFilter = state.prefs.inboxReviewFilter;
+    const reviewMatches = reviewFilter === "all" || (reviewFilter === "requested" ? item.reviewRequested : !item.reviewRequested);
+    return sizeMatches && authorMatches && reviewMatches;
+  },
   setInboxOptions(values) {
     Object.assign(state.prefs, values);
     persistPrefs();
@@ -142,6 +157,7 @@ const Work = {
       // Background updates may change a queue, but must never retarget an action
       // beneath the user's pointer. Explicit triage and navigation move selection.
       if (!selected && this.queue !== "all" && queue !== this.queue) return false;
+      if (!selected && !this.matchesInboxFilters(item)) return false;
       return !query || `${item.title} ${item.repo}#${item.number} ${item.author} ${(item.labels || []).map((label) => label.name).join(" ")} ${this.decision(item)?.note || ""}`.toLowerCase().includes(query);
     }).sort((a, b) => Workflow.compare(a, b, state.prefs.inboxSort));
   },
@@ -177,6 +193,10 @@ const Work = {
     } else {
       this.queue = this.decision(item)?.status === "purgatory" ? "purgatory" : "all";
       if (item.isDraft && !state.prefs.includeDrafts) { state.prefs.includeDrafts = true; persistPrefs(); }
+      if (!this.matchesInboxFilters(item)) {
+        Object.assign(state.prefs, { inboxSizeFilter: "any", inboxAuthorFilter: "all", inboxReviewFilter: "all" });
+        persistPrefs();
+      }
     }
     this.setPage(page);
     this.select(item.key);
