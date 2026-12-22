@@ -498,6 +498,11 @@ a.num:hover { text-decoration: underline; color: var(--text); }
 .inbox-options { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-right: auto; }
 .inbox-options .check-row { margin: 0; }
 .inbox-options select { max-width: 100%; }
+.inbox-filters { position: relative; }
+.inbox-filters summary { color: var(--muted); cursor: pointer; font-size: 13px; }
+.inbox-filters summary:hover { color: var(--text); }
+.inbox-filter-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 0 2px; }
+.inbox-filter-controls label { display: flex; align-items: center; gap: 5px; }
 .inbox-heading { display: grid; gap: 3px; margin-bottom: 12px; }
 .tone-neutral .verdict { color: var(--muted); }
 .inbox-heading h2 { font-size: 19px; }

@@ -8,6 +8,8 @@ It is a static page that talks to the GitHub API from your browser: no server, n
 
 ## Inbox
 
+Inbox sorting also supports **Largest first** and **Smallest first** by changed lines. Open **Filter** to combine size buckets, followed-author filtering, and review-request status; these preferences survive reloads.
+
 Choose **Repositories to discover** in Settings. The inbox automatically loads every open PR across all pages. Choose **Oldest first**, **Newest first**, or **Most recent changes**, and toggle **Include drafts**; both preferences survive reloads. **Take on** moves a PR to **Needs me** and adds it to your board. **Waiting** and **Later** also add it to their board groups. Both views share triage, notes, and reminders. Existing pinned boards and settings load unchanged; existing open PRs start as an untriaged backlog rather than being counted as new arrivals.
 
 | Queue | What belongs here |

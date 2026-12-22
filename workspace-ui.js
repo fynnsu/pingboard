@@ -12,10 +12,21 @@ const WorkUI = {
     const bar = document.querySelector("#workspace-toolbar");
     // Keep native controls mounted while discovery and CI refresh in the background.
     if (!bar.children.length) bar.append(el("div", { class: "inbox-options" }, [
-        el("label", { class: "small" }, ["Sort ", el("select", { "aria-label": "Inbox sort order", onchange: (event) => Work.setInboxOptions({ inboxSort: event.target.value }) },
-          Object.entries(Workflow.sorts).map(([value, text]) => el("option", { value, text })))]),
-        el("label", { class: "check-row small" }, [el("input", { type: "checkbox", "aria-label": "Include draft PRs", onchange: (event) => Work.setInboxOptions({ includeDrafts: event.target.checked }) }), "Include drafts"])
-      ]));
+      el("label", { class: "small" }, ["Sort ", el("select", { "aria-label": "Inbox sort order", onchange: (event) => Work.setInboxOptions({ inboxSort: event.target.value }) },
+        Object.entries(Workflow.inboxSorts).map(([value, text]) => el("option", { value, text })))]),
+      el("details", { class: "inbox-filters" }, [
+        el("summary", { text: "Filter" }),
+        el("div", { class: "inbox-filter-controls" }, [
+          el("label", { class: "small" }, ["Size ", el("select", { "aria-label": "Inbox size filter", onchange: (event) => Work.setInboxOptions({ inboxSizeFilter: event.target.value }) },
+            Object.entries(Workflow.sizeFilters).map(([value, text]) => el("option", { value, text })))]),
+          el("label", { class: "small" }, ["Author ", el("select", { "aria-label": "Inbox author filter", onchange: (event) => Work.setInboxOptions({ inboxAuthorFilter: event.target.value }) },
+            Object.entries(Workflow.authorFilters).map(([value, text]) => el("option", { value, text })))]),
+          el("label", { class: "small" }, ["Review ", el("select", { "aria-label": "Inbox review filter", onchange: (event) => Work.setInboxOptions({ inboxReviewFilter: event.target.value }) },
+            Object.entries(Workflow.reviewFilters).map(([value, text]) => el("option", { value, text })))]),
+        ])
+      ]),
+      el("label", { class: "check-row small" }, [el("input", { type: "checkbox", "aria-label": "Include draft PRs", onchange: (event) => Work.setInboxOptions({ includeDrafts: event.target.checked }) }), "Include drafts"])
+    ]));
     const repoSelect = document.querySelector("#workspace-repo");
     const repos = Work.repositories();
     if (repoSelect.dataset.repos !== JSON.stringify(repos)) {
@@ -27,6 +38,10 @@ const WorkUI = {
     bar.querySelector(".inbox-options").hidden = state.page !== "inbox";
     const sort = bar.querySelector('[aria-label="Inbox sort order"]');
     if (sort.value !== state.prefs.inboxSort) sort.value = state.prefs.inboxSort;
+    for (const [label, preference] of [["Inbox size filter", "inboxSizeFilter"], ["Inbox author filter", "inboxAuthorFilter"], ["Inbox review filter", "inboxReviewFilter"]]) {
+      const control = bar.querySelector(`[aria-label="${label}"]`);
+      if (control.value !== state.prefs[preference]) control.value = state.prefs[preference];
+    }
     bar.querySelector('[aria-label="Include draft PRs"]').checked = state.prefs.includeDrafts;
     const filter = document.querySelector("#filter");
     filter.placeholder = state.page === "board" ? "Filter pinned PRs" : "Search PRs, authors, labels";
@@ -73,7 +88,7 @@ const WorkUI = {
     const title = `${Workflow.queues[Work.queue]}${Work.queue === "needs_me" ? "" : " PRs"}`;
     const empty = state.query ? "No PRs match your search." : Work.queue === "purgatory" ? "No PRs in purgatory." : this.complete() ? Work.queue === "new" ? `All caught up${state.prefs.includeDrafts ? "" : " for non-draft PRs"}. Every open PR in this view has a next step.` : "Nothing in this queue." : "Waiting for complete discovery. Your inbox may still change.";
     board.replaceChildren(
-      el("div", { class: "inbox-heading" }, [el("h2", { text: title }), el("span", { class: "muted small", text: `${items.length} shown · ${Workflow.sorts[state.prefs.inboxSort].toLowerCase()} · drafts ${state.prefs.includeDrafts ? "included" : "hidden"}` })]),
+      el("div", { class: "inbox-heading" }, [el("h2", { text: title }), el("span", { class: "muted small", text: `${items.length} shown · ${Workflow.inboxSorts[state.prefs.inboxSort].toLowerCase()} · drafts ${state.prefs.includeDrafts ? "included" : "hidden"}` })]),
       ...(Work.queue === "purgatory" ? [el("p", { class: "sync-note", text: "Set aside without closing on GitHub. Hidden from the other tabs and the board until you restore them." })] : []),
       this.syncStatus(),
       items.length ? el("div", { class: "inbox-list", "aria-label": title }, items.map((item) => {
@@ -93,7 +108,7 @@ const WorkUI = {
           ]),
           el("span", { class: "inbox-row-context", text: decision?.reason || (due ? "Follow-up due" : decision?.note) || (item.state !== "OPEN" ? `${item.state === "MERGED" ? "Merged" : "Closed"} on GitHub` : decision?.triagedAt ? "Ready for your next action" : item.origin === "backlog" ? "Existing backlog · awaiting your decision" : "New arrival") }),
           el("span", { class: "row-meta" }, [
-            el("span", { text: `+${item.additions || 0} −${item.deletions || 0} · ${item.files || 0} files` }),
+            el("span", { text: `${Workflow.size(item)} lines · +${item.additions || 0} −${item.deletions || 0} · ${item.files || 0} files` }),
             el("span", { text: item.rollup ? `Checks ${item.rollup.toLowerCase()}` : "No checks yet" }),
             ...(item.labels || []).slice(0, 3).map(labelChip)
           ])

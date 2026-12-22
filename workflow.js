@@ -5,6 +5,16 @@
 const Workflow = (() => {
   const queues = { new: "New", needs_me: "Needs me", waiting: "Waiting", later: "Later", resolved: "Resolved", all: "All", purgatory: "Purgatory" };
   const sorts = { oldest: "Oldest first", newest: "Newest first", updated: "Most recent changes" };
+  const inboxSorts = { ...sorts, size_desc: "Largest first", size_asc: "Smallest first" };
+  const sizeFilters = {
+    any: "Any size",
+    small: "Small (0–50 lines)",
+    medium: "Medium (51–200 lines)",
+    large: "Large (201–500 lines)",
+    huge: "XL (501+ lines)"
+  };
+  const authorFilters = { all: "All authors", followed: "Followed authors", other: "Other authors" };
+  const reviewFilters = { all: "Any review status", requested: "Review requested", none: "No review requested" };
   const creditKinds = new Set(["triage", "followup", "comment", "review", "route", "merge", "close", "branch"]);
   const time = (value) => Number(new Date(value || 0));
   const sameLogin = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
@@ -56,11 +66,18 @@ const Workflow = (() => {
     if (status !== "needs_me") return status;
     return decision?.reason || (decision?.dueAt && time(decision.dueAt) <= now) ? "updated" : "working";
   }
+  function size(item) {
+    return Math.max(0, Number(item?.additions) || 0) + Math.max(0, Number(item?.deletions) || 0);
+  }
   function compare(a, b, sort = "oldest") {
+    if (sort === "size_desc" || sort === "size_asc") {
+      const difference = size(a) - size(b);
+      return (sort === "size_desc" ? -difference : difference) || time(a.updatedAt || a.firstSeenAt) - time(b.updatedAt || b.firstSeenAt) || a.repo.localeCompare(b.repo) || a.number - b.number;
+    }
     const field = sort === "updated" ? "updatedAt" : "createdAt";
     const difference = time(a[field] || a.firstSeenAt) - time(b[field] || b.firstSeenAt);
     return (sort === "oldest" ? difference : -difference) || a.repo.localeCompare(b.repo) || a.number - b.number;
   }
-  return { queues, sorts, creditKinds, time, sameLogin, id, day, queue, boardLane, compare, wakeReason, credited, progress };
+  return { queues, sorts, inboxSorts, sizeFilters, authorFilters, reviewFilters, creditKinds, time, sameLogin, id, day, queue, boardLane, size, compare, wakeReason, credited, progress };
 })();
 globalThis.Workflow = Workflow;

@@ -30,6 +30,23 @@ try {
   assert.equal((await rows())[0], "acme/widgets#12");
   await page.getByLabel("Inbox sort order", { exact: true }).selectOption("updated");
   assert.equal((await rows())[0], "acme/widgets#4");
+  await page.getByLabel("Inbox sort order", { exact: true }).selectOption("size_desc");
+  assert.equal((await rows())[0], "acme/widgets#12", "largest PRs sort first by changed lines");
+  await page.getByLabel("Inbox sort order", { exact: true }).selectOption("size_asc");
+  assert.equal((await rows())[0], "acme/widgets#1", "smallest PRs sort first by changed lines");
+  await page.getByLabel("Inbox sort order", { exact: true }).selectOption("updated");
+
+  await page.locator(".inbox-filters").evaluate((node) => { node.open = true; });
+  await page.evaluate(() => { state.prefs.following = ["sam"]; persistPrefs(); render(); });
+  await page.getByLabel("Inbox size filter", { exact: true }).selectOption("medium");
+  await page.getByLabel("Inbox author filter", { exact: true }).selectOption("followed");
+  assert.deepEqual((await rows()).map((key) => Number(key.split("#")[1])), [4, 6, 8, 10, 12], "size and followed-author filters combine");
+  await page.evaluate(() => { Work.items.get("PR_2").reviewRequested = true; render(); });
+  await page.getByLabel("Inbox size filter", { exact: true }).selectOption("any");
+  await page.getByLabel("Inbox review filter", { exact: true }).selectOption("requested");
+  assert.deepEqual(await rows(), ["acme/widgets#2"], "review-request filter combines with followed-author filter");
+  await page.getByLabel("Inbox author filter", { exact: true }).selectOption("all");
+  await page.getByLabel("Inbox review filter", { exact: true }).selectOption("all");
   await page.getByLabel("Include draft PRs", { exact: true }).uncheck();
   assert.equal((await rows()).length, 11);
   assert.equal((await rows()).includes("acme/widgets#7"), false);
@@ -37,6 +54,9 @@ try {
   await ready();
   assert.equal(await page.getByLabel("Inbox sort order", { exact: true }).inputValue(), "updated");
   assert.equal(await page.getByLabel("Include draft PRs", { exact: true }).isChecked(), false);
+  assert.equal(await page.getByLabel("Inbox size filter", { exact: true }).inputValue(), "any");
+  assert.equal(await page.getByLabel("Inbox author filter", { exact: true }).inputValue(), "all");
+  assert.equal(await page.getByLabel("Inbox review filter", { exact: true }).inputValue(), "all");
   const sort = await page.getByLabel("Inbox sort order", { exact: true }).elementHandle();
   await page.evaluate(() => render());
   await rendered();
